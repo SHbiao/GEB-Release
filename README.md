@@ -17,7 +17,7 @@ GEB runs over a single frozen 4B open-weight VLM (no parameter fine-tuning, no c
 
 ![GEB Architecture](assets/geb_architecture.png)
 
-GEB executes three sequential modules over a frozen VLM backbone with six-key content-addressed SHA-256 caching:
+GEB executes three sequential modules over a frozen VLM backbone with local JSONL caching for intermediate outputs:
 
 1. **Decoupled Fact Representation (`geb/pipeline.py`, `geb/prompts.py`)**: Independently extracts caption-blind visual facts `V[K]` from image `I`, atomic claim facts `C[M]` from caption `T`, and verbatim-anchored evidence facts `F[J]` from external snippets `E[1:N]` (in batches of up to 6).
 2. **Observability-Constrained Visual Reasoning (`geb/observability.py`)**: Evaluates claim facts against `(I, V[K], C[M], T)` to produce direct visual relations `Rv[M]`, runs a deterministic zero-call structural grounding audit downgrading unsupported or perceptually uncertain contradictions (`Rv*[M]`), and caches a visual-only verdict `y_vis`.
@@ -61,12 +61,12 @@ GEB-Release/
 ├── .gitignore
 ├── geb/
 │   ├── __init__.py
-│   ├── prompts.py              # Frozen prompt templates and SHA-256 prompt hashing
+│   ├── prompts.py              # Prompt templates for GEB modules and baselines
 │   ├── parsing.py              # JSON extraction, label mapping, deterministic arm builder
 │   ├── observability.py        # Deterministic zero-call observability grounding audit
 │   ├── evidence_binding.py     # Deterministic tri-axis structural binding gate
 │   ├── role_audit.py           # Four-role epistemic override gate
-│   ├── caching.py              # Six-key content-addressed SHA-256 JSONL cache
+│   ├── caching.py              # Local JSONL cache for intermediate facts
 │   ├── pipeline.py             # End-to-end GEB and ablation inference pipeline
 │   └── backbones/
 │       ├── base.py             # Shared VLMBackbone interface

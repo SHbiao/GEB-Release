@@ -33,7 +33,7 @@ def main() -> None:
     parser.add_argument("--method", default="geb", choices=ALL_METHODS, help="Method or ablation variant (default: geb).")
     parser.add_argument("--backbone", default="qwen3-vl-4b", choices=BACKBONE_CHOICES, help="Frozen VLM backbone.")
     parser.add_argument("--model-path", default=None, help="Optional local weights path or Hugging Face repo ID.")
-    parser.add_argument("--cache-dir", type=Path, default=None, help="Optional directory for SHA-256 fact caching.")
+    parser.add_argument("--cache-dir", type=Path, default=None, help="Optional directory for caching intermediate facts.")
     parser.add_argument("--clip-model", default="openai/clip-vit-base-patch32", help="CLIP model ID for clip_rerank / ep_defense_adapted.")
     parser.add_argument("--output-json", type=Path, default=None, help="Optional path to save full JSON trace.")
     args = parser.parse_args()

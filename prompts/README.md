@@ -1,6 +1,6 @@
 # Prompt Templates
 
-All frozen prompt templates live in [`geb/prompts.py`](../geb/prompts.py) and are hashed via `get_prompt_hashes()` for six-key content-addressed caching.
+All prompt templates live in [`geb/prompts.py`](../geb/prompts.py) and are indexed via `get_prompt_hashes()` for cache lookups.
 
 | Function / Constant | Module / Role | Input Visibility |
 |---|---|---|

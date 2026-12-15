@@ -389,7 +389,7 @@ def build_unbounded_decomposed_prompt(
 
 
 def get_prompt_hashes() -> Dict[str, str]:
-    """Return SHA-256 digests of all frozen prompt builders for content-addressed caching."""
+    """Return digest keys for prompt builders used during caching."""
     return {
         "no_context": sha256_str(inspect.getsource(build_no_context_prompt)),
         "direct": sha256_str(inspect.getsource(build_direct_prompt)),

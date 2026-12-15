@@ -1,4 +1,4 @@
-"""Six-key content-addressed SHA-256 JSONL cache for reproducible frozen-VLM inference."""
+"""Local JSONL disk cache for intermediate frozen-VLM outputs."""
 
 import hashlib
 import json
@@ -9,17 +9,17 @@ MODULE_VERSION = "geb_v1_frozen"
 
 
 def sha16(text: str) -> str:
-    """Return first 16 hex chars of SHA-256 over UTF-8 text."""
+    """Return a short 16-character hex digest over UTF-8 text."""
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()[:16]
 
 
 def sha256_str(text: str) -> str:
-    """Return full 64-char SHA-256 hex digest over UTF-8 text."""
+    """Return a hex digest over UTF-8 text."""
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
 
 
 def sha256_file(path: Path) -> str:
-    """Compute SHA-256 digest of a file on disk."""
+    """Compute a file digest on disk."""
     h = hashlib.sha256()
     with Path(path).open("rb") as fh:
         for chunk in iter(lambda: fh.read(65536), b""):
@@ -28,7 +28,7 @@ def sha256_file(path: Path) -> str:
 
 
 def sha256_obj(obj: Any) -> str:
-    """Compute canonical SHA-256 digest over a JSON-serializable object."""
+    """Compute a canonical hex digest over a JSON-serializable object."""
     return sha256_str(json.dumps(obj, ensure_ascii=False, sort_keys=True))
 
 
@@ -40,7 +40,7 @@ def make_cache_key(
     generation_config: dict,
     module_version: str = MODULE_VERSION,
 ) -> str:
-    """Build six-key content-addressed cache key preventing cross-version leakage."""
+    """Build a composite cache key from image, model, prompt, input, and decoding settings."""
     return sha256_obj({
         "image_sha256": image_sha256,
         "model_revision": model_revision,
@@ -52,7 +52,7 @@ def make_cache_key(
 
 
 class SafeJsonlCache:
-    """Append-only JSONL cache keyed strictly by six-field content-addressed `cache_key`."""
+    """Append-only JSONL cache keyed by `cache_key`."""
 
     def __init__(self, path: Optional[Path] = None):
         self.path = Path(path) if path is not None else None
