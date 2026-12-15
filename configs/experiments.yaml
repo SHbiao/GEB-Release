@@ -1,0 +1,47 @@
+# Benchmark Splits, Evidence Regimes, and Evaluation Protocol
+datasets:
+  verite:
+    label_space: [true, miscaptioned, out-of-context]
+    split_file: datasets/splits/verite_splits.json
+    default_split: eval_clean
+    sample_counts:
+      official_full: 1001
+      dev: 180
+      excluded_cross_dataset: 3
+      eval_clean: 818
+      eval_unfiltered: 821
+    arms: [orig, mix, entity, support, refute]
+    pollution_shuffle_seed: 42
+
+  5pils_ooc:
+    label_space: [pristine, falsified]
+    split_file: datasets/splits/5pils_ooc_splits.json
+    default_split: eval_clean
+    sample_counts:
+      official_full: 1248
+      dev: 160
+      eval_clean: 1088
+    arms: [ris]
+
+methods:
+  baselines:
+    - no_context
+    - direct
+    - cot
+    - clip_rerank
+    - ep_defense_adapted
+    - unbounded_g1
+  visual_anchors:
+    - visual_only_raw
+    - visual_only_audited
+  geb_and_ablations:
+    - raw_binding
+    - obs_audit_only
+    - role_audit_only
+    - geb
+
+statistics:
+  bootstrap_replicates: 10000
+  bootstrap_seed: 20261207
+  p_value_method: empirical_two_sided_plus_one
+  primary_test_correction: holm_bonferroni

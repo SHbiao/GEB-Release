@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Local data, images, weights, caches, and logs
+data/
+cache/
+outputs/
+predictions/
+checkpoints/
+models/
+weights/
+*.jsonl
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.gguf
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env

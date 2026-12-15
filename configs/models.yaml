@@ -1,0 +1,42 @@
+# Frozen Open-Weight 4B VLM Backbones and Decoding Settings
+decoding:
+  dtype: bfloat16
+  do_sample: false
+  temperature: 0.0
+  evidence_parsing_batch_size: 6
+  role_audit_snippet_char_cap: 260
+  max_new_tokens:
+    blind_visual: 512
+    claim_parsing: 384
+    evidence_parsing: 512
+    direct_visual_relations: 448
+    visual_only_decision: 224
+    evidence_binding: 512
+    role_audit: 384
+    joint_reasoning: 224
+
+backbones:
+  qwen3-vl-4b:
+    hf_model_id: Qwen/Qwen3-VL-4B-Instruct
+    vision_config:
+      min_pixels: 200704   # 256 * 28 * 28
+      max_pixels: 602112   # 768 * 28 * 28
+    measured_peak_vram_gb: 13.37
+
+  internvl3.5-4b:
+    hf_model_id: OpenGVLab/InternVL3_5-4B
+    vision_config:
+      input_size: 448
+      max_num_tiles: 6
+      use_thumbnail: true
+    measured_peak_vram_gb: 14.20
+
+  gemma-3-4b:
+    hf_model_id: google/gemma-3-4b-it
+    vision_config:
+      max_image_edge: 896
+    measured_peak_vram_gb: 9.35
+
+clip_reranker:
+  hf_model_id: openai/clip-vit-base-patch32
+  top_k: 3
