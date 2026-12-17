@@ -47,6 +47,19 @@ class CLIPReranker:
                     self._txt_cache[sha16(txt)] = vec
         return [self._txt_cache[sha16(t)] for t in texts]
 
+    def score_image_text(
+        self,
+        image_path: str,
+        evidences: List[str],
+        image_sha256: Optional[str] = None,
+    ) -> List[float]:
+        """Return ordered CLIP image-text cosine similarities for all candidate snippets."""
+        if not evidences:
+            return []
+        img_vec = self._encode_image(image_path, image_sha256=image_sha256)
+        txt_vecs = self._encode_texts(evidences)
+        return [float(torch.dot(img_vec, tv).item()) for tv in txt_vecs]
+
     def select_topk(
         self,
         image_path: str,

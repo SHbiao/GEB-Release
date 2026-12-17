@@ -8,7 +8,7 @@ from geb.caching import SafeJsonlCache, make_cache_key
 from geb.evidence_binding import apply_structural_binding_gate
 from geb.observability import apply_observability_constraint
 from geb.parsing import extract_json_object, get_evidence_list_for_arm, parse_final_label
-from geb.pipeline import GEBPipeline
+from geb.pipeline import FROZEN_MAX_NEW_TOKENS, GEBPipeline
 from geb.role_audit import apply_evidence_override_gate
 
 
@@ -109,28 +109,38 @@ def test_structural_binding_gate_tri_axis_filter():
     assert len(trace) == 4
 
 
-def test_role_audit_partitions_override_vs_auxiliary_and_preserves_fail_open():
+def test_role_audit_partitions_override_vs_auxiliary_and_enforces_fail_closed():
     bound = [
         {"evidence_id": "E1", "assertion": "Caption restatement"},
         {"evidence_id": "E2", "assertion": "Entity encyclopedia bio"},
         {"evidence_id": "E3", "assertion": "AP photo archive record"},
         {"evidence_id": "E4", "assertion": "Missing from role output"},
+        {"evidence_id": "E5", "assertion": "Malformed role label"},
     ]
     roles = [
         {"evidence_id": "E1", "evidence_role": "CAPTION_PARAPHRASE", "reason": "restates caption"},
         {"evidence_id": "E2", "evidence_role": "ENTITY_BACKGROUND_ONLY", "reason": "bio only"},
         {"evidence_id": "E3", "evidence_role": "TRACEABLE_EVENT_ORIGIN", "reason": "archive origin"},
+        {"evidence_id": "E5", "evidence_role": "UNKNOWN_ROLE_STRING", "reason": "malformed"},
     ]
     b_star, b_aux, summary = apply_evidence_override_gate(bound, roles)
-    assert [x["evidence_id"] for x in b_star] == ["E3", "E4"]
-    assert [x["evidence_id"] for x in b_aux] == ["E1", "E2"]
+    assert [x["evidence_id"] for x in b_star] == ["E3"]
+    assert [x["evidence_id"] for x in b_aux] == ["E1", "E2", "E4", "E5"]
+    assert summary["gate_policy"] == "fail_closed"
+    assert summary["n_fail_closed_missing"] == 1
+    assert summary["n_fail_closed_invalid"] == 1
     assert summary["fallback_to_visual_only"] is False
 
-    # Empty B* triggers deterministic visual-only fallback
-    b_star_empty, b_aux_only, summary_empty = apply_evidence_override_gate(bound[:2], roles[:2])
+    # Empty B* (including when all snippets are unparsed) triggers deterministic visual-only fallback
+    b_star_empty, b_aux_only, summary_empty = apply_evidence_override_gate([bound[0], bound[3]], [roles[0]])
     assert b_star_empty == []
     assert len(b_aux_only) == 2
     assert summary_empty["fallback_to_visual_only"] is True
+
+    # Historical fail-open option remains selectable for ablation replay
+    b_star_fo, _, summary_fo = apply_evidence_override_gate(bound, roles, gate_policy="fail_open")
+    assert [x["evidence_id"] for x in b_star_fo] == ["E3", "E4", "E5"]
+    assert summary_fo["gate_policy"] == "fail_open"
 
 
 def test_pipeline_empty_gate_fallback_makes_zero_final_calls(tmp_path: Path):
@@ -187,3 +197,18 @@ def test_parsing_and_caching_utilities(tmp_path: Path):
     cache.put(k1, {"val": 42})
     reloaded = SafeJsonlCache(tmp_path / "test_cache.jsonl")
     assert reloaded.get(k1)["val"] == 42
+
+
+def test_frozen_generation_token_budgets_match_protocol():
+    # Regression test for C4: frozen max_new_tokens must match the formal protocol verbatim.
+    assert FROZEN_MAX_NEW_TOKENS == {
+        "blind_visual": 512,
+        "claim_parsing": 448,
+        "evidence_parsing": 960,
+        "direct_visual_relations": 448,
+        "visual_only_decision": 200,
+        "evidence_binding": 640,
+        "role_audit": 384,
+        "joint_reasoning": 200,
+        "unbounded_g1": 200,
+    }

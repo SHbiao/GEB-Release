@@ -7,13 +7,14 @@ decoding:
   role_audit_snippet_char_cap: 260
   max_new_tokens:
     blind_visual: 512
-    claim_parsing: 384
-    evidence_parsing: 512
+    claim_parsing: 448
+    evidence_parsing: 960
     direct_visual_relations: 448
-    visual_only_decision: 224
-    evidence_binding: 512
+    visual_only_decision: 200
+    evidence_binding: 640
     role_audit: 384
-    joint_reasoning: 224
+    joint_reasoning: 200
+    unbounded_g1: 200
 
 backbones:
   qwen3-vl-4b:

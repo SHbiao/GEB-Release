@@ -24,6 +24,19 @@ from geb.role_audit import apply_evidence_override_gate
 
 EVIDENCE_BATCH_SIZE = 6
 
+# Exact generation token budgets matching the frozen fail-closed protocol.
+FROZEN_MAX_NEW_TOKENS = {
+    "blind_visual": 512,
+    "claim_parsing": 448,
+    "evidence_parsing": 960,
+    "direct_visual_relations": 448,
+    "visual_only_decision": 200,
+    "evidence_binding": 640,
+    "role_audit": 384,
+    "joint_reasoning": 200,
+    "unbounded_g1": 200,
+}
+
 SUPPORTED_GEB_VARIANTS = {
     "geb",
     "raw_binding",
@@ -73,12 +86,12 @@ class GEBPipeline:
     def extract_visual_facts(self, image_path: str, image_sha256: Optional[str] = None) -> Tuple[dict, dict]:
         """Extract caption-blind visual facts V[K] from raw image I."""
         isha = image_sha256 or sha256_file(Path(image_path))
-        ck = make_cache_key(isha, self.model_revision, self.prompt_hashes["blind_visual"], "blind_visual_only", self._gcfg(512))
+        ck = make_cache_key(isha, self.model_revision, self.prompt_hashes["blind_visual"], "blind_visual_only", self._gcfg(FROZEN_MAX_NEW_TOKENS["blind_visual"]))
         cached = self.caches["vf"].get(ck)
         if cached is not None:
             return cached["parsed"], {"cache_hit": True, "latency_s": 0.0, "input_tokens": 0, "output_tokens": 0}
 
-        inf = self.backbone.generate_mm(image_path, BLIND_VISUAL_PROMPT, max_new_tokens=512)
+        inf = self.backbone.generate_mm(image_path, BLIND_VISUAL_PROMPT, max_new_tokens=FROZEN_MAX_NEW_TOKENS["blind_visual"])
         obj = extract_json_object(inf["raw_output"])
         ok = bool(obj and isinstance(obj.get("visual_facts"), list) and len(obj["visual_facts"]) > 0)
         if not ok:
@@ -92,12 +105,12 @@ class GEBPipeline:
     def extract_claim_facts(self, caption: str) -> Tuple[dict, dict]:
         """Decompose candidate caption T into atomic claim facts C[M]."""
         cap = (caption or "").strip()
-        ck = make_cache_key("text_only", self.model_revision, self.prompt_hashes["claim_parsing"], sha256_obj({"cap": cap}), self._gcfg(384))
+        ck = make_cache_key("text_only", self.model_revision, self.prompt_hashes["claim_parsing"], sha256_obj({"cap": cap}), self._gcfg(FROZEN_MAX_NEW_TOKENS["claim_parsing"]))
         cached = self.caches["cf"].get(ck)
         if cached is not None:
             return cached["parsed"], {"cache_hit": True, "latency_s": 0.0, "input_tokens": 0, "output_tokens": 0}
 
-        inf = self.backbone.generate_text(build_claim_parsing_prompt(cap), max_new_tokens=384)
+        inf = self.backbone.generate_text(build_claim_parsing_prompt(cap), max_new_tokens=FROZEN_MAX_NEW_TOKENS["claim_parsing"])
         obj = extract_json_object(inf["raw_output"])
         ok = bool(obj and isinstance(obj.get("claim_facts"), list) and len(obj["claim_facts"]) > 0)
         if not ok:
@@ -127,7 +140,7 @@ class GEBPipeline:
         for text in evidences:
             if text in parsed_by_text or text in key_by_text:
                 continue
-            ck = make_cache_key("text_only", self.model_revision, self.prompt_hashes["evidence_parsing"], sha256_obj({"ev": text}), self._gcfg(512))
+            ck = make_cache_key("text_only", self.model_revision, self.prompt_hashes["evidence_parsing"], sha256_obj({"ev": text}), self._gcfg(FROZEN_MAX_NEW_TOKENS["evidence_parsing"]))
             key_by_text[text] = ck
             cached = self.caches["ef"].get(ck)
             if cached is not None:
@@ -138,7 +151,7 @@ class GEBPipeline:
         for start in range(0, len(missing), EVIDENCE_BATCH_SIZE):
             chunk = missing[start : start + EVIDENCE_BATCH_SIZE]
             items = [(f"E{i+1}", txt) for i, txt in enumerate(chunk)]
-            inf = self.backbone.generate_text(build_evidence_parsing_prompt(items), max_new_tokens=512)
+            inf = self.backbone.generate_text(build_evidence_parsing_prompt(items), max_new_tokens=FROZEN_MAX_NEW_TOKENS["evidence_parsing"])
             call_logs.append({"cache_hit": False, **inf})
             obj = extract_json_object(inf["raw_output"])
             by_eid: Dict[str, dict] = {}
@@ -184,14 +197,14 @@ class GEBPipeline:
             self.model_revision,
             self.prompt_hashes["direct_visual_relations"],
             sha256_obj({"ds": dataset, "cap": cap, "vf": vf, "cf": cf}),
-            self._gcfg(448),
+            self._gcfg(FROZEN_MAX_NEW_TOKENS["direct_visual_relations"]),
         )
         cached = self.caches["rv"].get(ck)
         if cached is not None:
             return cached["parsed"], {"cache_hit": True, "latency_s": 0.0, "input_tokens": 0, "output_tokens": 0}
 
         prompt = build_direct_visual_relation_prompt(dataset, vf, cf, cap)
-        inf = self.backbone.generate_mm(image_path, prompt, max_new_tokens=448)
+        inf = self.backbone.generate_mm(image_path, prompt, max_new_tokens=FROZEN_MAX_NEW_TOKENS["direct_visual_relations"])
         obj = extract_json_object(inf["raw_output"])
         ok = bool(obj and isinstance(obj.get("visual_relations"), list))
         if not ok:
@@ -219,14 +232,14 @@ class GEBPipeline:
             self.model_revision,
             self.prompt_hashes["final_relation_aware"],
             sha256_obj({"ds": dataset, "cap": cap, "rv": rv, "ev": []}),
-            self._gcfg(224),
+            self._gcfg(FROZEN_MAX_NEW_TOKENS["visual_only_decision"]),
         )
         cached = self.caches["vis_verdict"].get(ck)
         if cached is not None:
             return cached, {"cache_hit": True, "latency_s": 0.0, "input_tokens": 0, "output_tokens": 0}
 
         prompt = build_relation_aware_final_prompt(dataset, cap, vf, cf, rv, [])
-        inf = self.backbone.generate_text(prompt, max_new_tokens=224)
+        inf = self.backbone.generate_text(prompt, max_new_tokens=FROZEN_MAX_NEW_TOKENS["visual_only_decision"])
         lbl, pstat, reason, obj = parse_final_label(inf["raw_output"], dataset)
         res = {
             "pred_label": lbl,
@@ -277,7 +290,7 @@ class GEBPipeline:
         # Unbounded dual-channel baseline (G1)
         if variant == "unbounded_g1":
             prompt = build_unbounded_decomposed_prompt(dataset, cap, vf, cf, rv_raw, evs)
-            inf = self.backbone.generate_text(prompt, max_new_tokens=224)
+            inf = self.backbone.generate_text(prompt, max_new_tokens=FROZEN_MAX_NEW_TOKENS["unbounded_g1"])
             lbl, pstat, reason, obj = parse_final_label(inf["raw_output"], dataset)
             return {
                 "variant": variant,
@@ -318,14 +331,14 @@ class GEBPipeline:
             self.model_revision,
             self.prompt_hashes["evidence_binding"],
             sha256_obj({"cap": cap, "vf": vf, "cf": cf, "rv": rv_eff, "ef": ef_compact}),
-            self._gcfg(512),
+            self._gcfg(FROZEN_MAX_NEW_TOKENS["evidence_binding"]),
         )
         cached_bind = self.caches["bind"].get(ck_bind)
         if cached_bind is not None:
             bindings = cached_bind["bindings"]
         else:
             b_prompt = build_evidence_binding_prompt(cap, vf, cf, rv_eff, ef_compact)
-            inf_b = self.backbone.generate_text(b_prompt, max_new_tokens=512)
+            inf_b = self.backbone.generate_text(b_prompt, max_new_tokens=FROZEN_MAX_NEW_TOKENS["evidence_binding"])
             b_obj = extract_json_object(inf_b["raw_output"])
             bindings = (b_obj.get("bindings") if isinstance(b_obj, dict) and isinstance(b_obj.get("bindings"), list) else [])
             self.caches["bind"].put(ck_bind, {"bindings": bindings, **inf_b})
@@ -357,14 +370,14 @@ class GEBPipeline:
                 self.model_revision,
                 self.prompt_hashes["role_audit"],
                 sha256_obj({"cap": cap, "vf": vf, "cf": cf, "bound": bound_candidates}),
-                self._gcfg(384),
+                self._gcfg(FROZEN_MAX_NEW_TOKENS["role_audit"]),
             )
             cached_role = self.caches["role"].get(ck_role)
             if cached_role is not None:
                 role_audit_list = cached_role["role_audit"]
             else:
                 r_prompt = build_evidence_override_role_prompt(cap, vf, cf, bound_candidates)
-                inf_r = self.backbone.generate_text(r_prompt, max_new_tokens=384)
+                inf_r = self.backbone.generate_text(r_prompt, max_new_tokens=FROZEN_MAX_NEW_TOKENS["role_audit"])
                 r_obj = extract_json_object(inf_r["raw_output"])
                 role_audit_list = (r_obj.get("role_audit") if isinstance(r_obj, dict) and isinstance(r_obj.get("role_audit"), list) else [])
                 self.caches["role"].put(ck_role, {"role_audit": role_audit_list, **inf_r})
@@ -401,13 +414,13 @@ class GEBPipeline:
             self.model_revision,
             p_hash,
             sha256_obj({"ds": dataset, "cap": cap, "rv": rv_eff, "b_star": override_eligible, "b_aux": auxiliary_facts}),
-            self._gcfg(224),
+            self._gcfg(FROZEN_MAX_NEW_TOKENS["joint_reasoning"]),
         )
         cached_final = self.caches["final"].get(ck_final)
         if cached_final is not None:
             final_res = cached_final
         else:
-            inf_f = self.backbone.generate_text(final_prompt, max_new_tokens=224)
+            inf_f = self.backbone.generate_text(final_prompt, max_new_tokens=FROZEN_MAX_NEW_TOKENS["joint_reasoning"])
             lbl, pstat, reason, obj = parse_final_label(inf_f["raw_output"], dataset)
             final_res = {
                 "pred_label": lbl,

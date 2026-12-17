@@ -1,0 +1,7 @@
+dataset,arm,n,empty,filtered_groups,filtered_all_nonempty,abstain_won,ties
+verite,orig,818,305,0,0,0,1
+verite,mix,818,0,0,0,1,0
+verite,entity,545,0,0,0,3,1
+verite,support,522,0,0,0,0,2
+verite,refute,524,0,0,0,1,1
+5pils_ooc,ris,1088,304,0,0,3,0

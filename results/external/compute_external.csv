@@ -1,0 +1,13 @@
+ds,method,logical_calls,logical_input_tokens,n,unique_prompts,physical_input_before_padding,elapsed_s,mean_sample_s,peak_GiB
+verite,CAD,6149,4582733,,,,,,
+verite,RobustRAG,15073,10915121,,,,,,
+verite,REPLUG,12151,8653610,,,,,,
+verite,DirectChoice,3227,2522604,,,,,,
+verite,Qwen_shared,,,818,11412,1403248,1000.6746234996826,1.223318610635309,15.69140625
+verite,NewsCLIPpings_CPU,,,818,,,64.81184959958786,0.07923208997504613,
+5pils_ooc,CAD,1872,823693,,,,,,
+5pils_ooc,RobustRAG,5826,2335820,,,,,,
+5pils_ooc,REPLUG,5042,1963392,,,,,,
+5pils_ooc,DirectChoice,1088,531811,,,,,,
+5pils_ooc,Qwen_shared,,,1088,11206,1091177,2199.8850966984755,2.0219532138772753,19.40625
+5pils_ooc,NewsCLIPpings_CPU,,,1088,,,86.97123170061936,0.07993679384248133,

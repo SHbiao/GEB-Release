@@ -1,3 +1,5 @@
+# Reference environment used for the frozen experiments:
+# Python 3.10, PyTorch 2.9.1+cu128, Transformers 4.57.5, NumPy 2.x, Pillow 11.x
 torch>=2.5.0
 torchvision>=0.20.0
 transformers>=4.57.0
@@ -6,4 +8,6 @@ qwen-vl-utils>=0.0.10
 Pillow>=10.0.0
 numpy>=1.26.0
 PyYAML>=6.0.1
+ftfy>=6.1.0
+wcwidth>=0.2.5
 pytest>=8.0.0

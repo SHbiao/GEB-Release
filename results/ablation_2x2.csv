@@ -1,7 +1,7 @@
-model,dataset,arm,n,raw_binding_mf1,obs_audit_only_mf1,role_audit_only_mf1,geb_mf1,delta_int_mf1,delta_int_ci95_unadj,p_raw_10k,ci_excludes_zero
-Qwen3-VL-4B-Instruct,verite,orig,817,37.36,40.33,37.36,40.42,0.09,"[-0.03, +0.29]",0.3460,False
-Qwen3-VL-4B-Instruct,verite,mix,817,36.66,36.82,36.77,38.62,1.65,"[+0.46, +2.98]",0.0034,True
-Qwen3-VL-4B-Instruct,verite,entity,545,35.22,36.55,36.57,40.22,2.32,"[+0.56, +4.21]",0.0076,True
-Qwen3-VL-4B-Instruct,verite,support,522,35.91,36.86,36.29,37.94,0.71,"[-0.74, +2.26]",0.3624,False
-Qwen3-VL-4B-Instruct,verite,refute,524,37.42,39.09,38.04,40.41,0.69,"[-0.09, +1.89]",0.2752,False
-Qwen3-VL-4B-Instruct,5pils_ooc,ris,1088,55.46,55.46,55.41,55.41,0.00,"[+0.00, +0.00]",1.0000,False
+dataset,arm,n_matched,n_clusters,raw_mf1,obs_mf1,role_mf1,geb_mf1,delta_int,ci95,p_raw_10k,ci_excludes_zero,n_full,delta_int_strict_full,ci95_strict_full
+verite,orig,817,277,37.39,40.33,37.3,40.42,0.18,"[-0.01, +0.47]",0.1182,False,818,0.18,"[-0.01, +0.47]"
+verite,mix,817,277,36.69,36.85,36.8,39.56,2.6,"[+1.18, +4.10]",0.0004,True,818,2.62,"[+1.20, +4.12]"
+verite,entity,545,265,35.22,36.55,36.85,40.45,2.27,"[+0.58, +4.14]",0.0056,True,545,2.27,"[+0.58, +4.14]"
+verite,support,522,258,35.91,36.86,36.43,38.59,1.21,"[-0.31, +2.87]",0.1266,False,522,1.21,"[-0.31, +2.87]"
+verite,refute,524,257,37.42,39.09,37.9,40.27,0.69,"[-0.09, +1.87]",0.2568,False,524,0.69,"[-0.09, +1.87]"
+5pils_ooc,ris,1088,544,55.46,55.46,55.05,55.05,0.0,"[+0.00, +0.00]",1.0000,False,1088,0.0,"[+0.00, +0.00]"
